@@ -13,9 +13,9 @@ function als {
     bash_ref : reload PowerShell profile
     bash_pull : open PowerShell profile in VS Code
     ppath -v : returns the path to the given python version <v>
-    hp : hide path in prompt
-    spp : show path in prompt
-    shortcut_path -f : return the path a shortcut (.lnk) file <f> points to
+    hide_prompt : hide path in prompt
+    show_prompt : show path in prompt
+    get_lnk_path -f : return the path a shortcut (.lnk) file <f> points to
     touch : create a new file or update its timestamp
     sizeof -path : returns the size of the file or directory
 "@
@@ -60,16 +60,6 @@ function als {
 "@
 }
 
-# original working directory
-$owd = (Get-Location).Path
-$dh = "shaikfai@dh2026pc02.utm.utoronto.ca"
-
-function tst {
-    # function to test if any changes have been made to profile in the running shell.
-    # call at bottom of script.
-    echo "testing profile..."
-}
-
 function touch { # linux touch
 param (
         [Parameter(Mandatory=$true)]
@@ -83,7 +73,7 @@ param (
     Set-ItemProperty -Path $file -Name LastWriteTime -Value (Get-Date)
 }
 
-function hp {
+function hide_prompt {
     clear
     function global:prompt {
         # call zoxide hook first
@@ -99,7 +89,7 @@ function hp {
     # before i had Write-Host(">") and return " " but that would make the prompt look like ">(env)  " instead of "> (env) ".
 }
 
-function spp { # sp alias is taken
+function show_prompt {
     # show the full path in prompt
     function global:prompt {
         "$(if (Test-Path variable:/PSDebugContext) { '[DBG]: ' } else { '' })$(Get-Location)> "
@@ -107,7 +97,7 @@ function spp { # sp alias is taken
 }
 
 
-function shortcut_path {
+function get_lnk_path {
     # return the path a shortcut (.lnk) file points to
 param (
         [Parameter(Mandatory=$true)]
@@ -265,25 +255,6 @@ param(
     }
 }
 
-# cd but if the path is a file , then cd to the parent
-function pcd {
-param(
-        [Parameter(Mandatory=$true)]
-        [string]$Path
-    )
-
-    if (-not (Test-Path $Path)) {
-        Write-Error "Path does not exist: $Path"
-        return
-    }
-
-    if (Test-Path $Path -PathType Container) {
-        cd $Path
-    } else {
-        cd (Split-Path $Path -Parent)
-    }
-}
-
 # start but open explorer even if the path is a file
 function exp {
 param(
@@ -312,7 +283,9 @@ param(
 # ========================== utility ==========================
 
 # zoxide
-Invoke-Expression (& { (zoxide init powershell --cmd e | Out-String) })
+if(Get-Command zoxide -ErrorAction SilentlyContinue) {
+    Invoke-Expression (& { (zoxide init powershell --cmd e | Out-String) })
+}
 
 # ========================== utility ==========================
 # =============================================================
@@ -451,71 +424,6 @@ function inenv {
 #
 #
 # =============================================================
-# =========================== conda ===========================
-
-Set-Alias -Name condarev -Value "conda init --reverse"
-
-# =========================== conda ===========================
-# =============================================================
-#
-#
-# =============================================================
-# =========================== java ============================
-
-function javar {
-    # run a Java class from parent directory
-param (
-        [Parameter(Mandatory=$true)]
-        [string]$className
-    )
-    $currDir = Split-Path -Path (Get-Location) -Leaf
-    cd ..
-    java "$currDir.$className"
-    cd $currDir
-}
-
-# =========================== java ============================
-# =============================================================
-#
-#
-# =============================================================
-# ============================ C ==============================
-
-# this is the path to the mingw64 bin directory
-# activate it by running: $env:PATH += ";C:\msys64\mingw64\bin"
-$mingw = "C:\msys64\mingw64\bin"
-
-# ============================ C ==============================
-# =============================================================
-#
-#
-# =============================================================
-# ========================== latex ============================
-
-function getmeta() {
-    code "C:\same\profiles\meta.tex"
-}
-
-# ========================== latex ============================
-# =============================================================
-#
-#
-# =============================================================
-# ========================== linux ============================
-
-function ubu {
-    # opens the current path as a project in vscode connected to ubuntu
-    $dir = (Get-Location).Path -replace '\\', '/'  # convert our pwd path in windows to mounted linux path
-    $dir = '/mnt/' + $dir.Substring(0,1).ToLower() + $dir.Substring(2)
-    code --remote wsl+Ubuntu $dir
-}
-
-# ========================== linux ============================
-# =============================================================
-#
-#
-#
-# =============================================================
 # =========================== vim =============================
 
 Set-PSReadLineOption -EditMode Vi
@@ -561,86 +469,5 @@ Set-Alias vi vim
 #
 #
 #
-# =============================================================
-# ============================ VMs ============================
-
-function redhat_old {
-    ssh -oKexAlgorithms=+diffie-hellman-group1-sha1 -c 3des-cbc hacker@10.10.10.12
-}
-
-function redscp {
-    # requires the source and destination to be in the form "user@host:/path/to/file"
-param (
-        [Parameter(Mandatory=$true)]
-        [string]$source,
-        [Parameter(Mandatory=$true)]
-        [string]$destination,
-
-        [switch]$r
-    )
-
-    if ($r) {
-        scp -r -oKexAlgorithms=+diffie-hellman-group1-sha1 -c 3des-cbc $source $destination
-        return
-    }
-    scp -oKexAlgorithms=+diffie-hellman-group1-sha1 -c 3des-cbc $source $destination
-}
-
-function ubu804xsi () {
-    ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedKeyTypes=+ssh-rsa arnold@192.168.10.128
-}
-
-function ubu804 () {
-    ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedKeyTypes=+ssh-rsa student@192.168.10.100
-}
-
-# ============================ VMs ============================
-# =============================================================
-#
-#
-#
-# =============================================================
-# ============================ ROCm ===========================
-$env:HIP_PATH = "C:/opt/rocm"
-# ============================ ROCm ===========================
-# =============================================================
-#
-#
-#
-# =============================================================
-# ======================= CONFIGURATION =======================
-
-$device_register = 'C:\same_2\device_name.txt' # this file contains the device name
-if (-Not (Test-Path $device_register)) {
-    $device_name = ""
-}
-else {
-    $device_name = Get-Content -Path $device_register -TotalCount 1
-}
-
-$default_envdir = Join-Path -Path $HOME -ChildPath ".envs" # by default, we use this directory for virtual environments
-switch ($device_name) {
-    "ACER-DK" { $envdir = 'D:\.envs'
-        $fall_courses = "D:\735-D\school\university\uoft\year-3\fall"
-    }
-    "FS-LAPTOP" { $envdir = 'C:\.envs'
-        $fall_courses = "C:\735\university\uoft\year-3\fall"
-    }
-    default {
-        $envdir = $default_envdir
-    }
-}
-
-if (-Not (Test-Path $envdir)) {
-    Write-Host "WARNING: python env directory not found: $envdir. create it or configure profile.ps1" -ForegroundColor Yellow
-}
-
-# //===================== CONFIGURATION =====================//
-# // ========================================================//
-#
-#
-#
-# // ========================================================//
+# //=========================================================//
 # //========================= SCRIPT ========================//
-hp
-fastfetch
