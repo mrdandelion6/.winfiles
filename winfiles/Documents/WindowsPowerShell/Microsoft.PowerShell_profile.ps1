@@ -1,5 +1,5 @@
 # VERSION: 1.1.0
-# Copyright (c) 2024 Faisal Shaik
+# Copyright (c) 2025 Faisal Shaik
 # All rights reserved.
 #
 #
@@ -86,11 +86,16 @@ param (
 function hp {
     clear
     function global:prompt {
+        # call zoxide hook first
+        if (Get-Command __zoxide_hook -ErrorAction SilentlyContinue) {
+            $null = __zoxide_hook
+        }
+
         Write-Host ("> ") `
         -ForegroundColor Cyan -NoNewline
         return " `b" # returns an empty string and preventts defaulting to 'PS> ' (would happen if  we just returned "")
     }
-    # note the reasosn i want to return an empty string is because of how virtual environments affect the prompt when activated.
+    # note the reason i want to return an empty string is because of how virtual environments affect the prompt when activated.
     # before i had Write-Host(">") and return " " but that would make the prompt look like ">(env)  " instead of "> (env) ".
 }
 
@@ -260,22 +265,56 @@ param(
     }
 }
 
+# cd but if the path is a file , then cd to the parent
+function pcd {
+param(
+        [Parameter(Mandatory=$true)]
+        [string]$Path
+    )
+
+    if (-not (Test-Path $Path)) {
+        Write-Error "Path does not exist: $Path"
+        return
+    }
+
+    if (Test-Path $Path -PathType Container) {
+        cd $Path
+    } else {
+        cd (Split-Path $Path -Parent)
+    }
+}
+
+# start but open explorer even if the path is a file
+function exp {
+param(
+        [Parameter(Mandatory=$true)]
+        [string]$Path
+    )
+
+    if (-not (Test-Path $Path)) {
+        start "Path does not exist: $Path"
+        return
+    }
+
+    if (Test-Path $Path -PathType Container) {
+        start $Path
+    } else {
+        Start-Process (Split-Path $Path -Parent)
+    }
+}
+
+
 # ========================== general ==========================
 # =============================================================
 #
 #
 # =============================================================
-# ========================== profile ==========================
+# ========================== utility ==========================
 
-function bash_ref {
-    . $PROFILE
-}
+# zoxide
+Invoke-Expression (& { (zoxide init powershell --cmd e | Out-String) })
 
-function bash_pull {
-    code $PROFILE
-}
-
-# ========================== profile ==========================
+# ========================== utility ==========================
 # =============================================================
 #
 #
@@ -560,8 +599,16 @@ function ubu804 () {
 #
 #
 #
-# // ========================================================//
-# //===================== CONFIGURATION =====================//
+# =============================================================
+# ============================ ROCm ===========================
+$env:HIP_PATH = "C:/opt/rocm"
+# ============================ ROCm ===========================
+# =============================================================
+#
+#
+#
+# =============================================================
+# ======================= CONFIGURATION =======================
 
 $device_register = 'C:\same_2\device_name.txt' # this file contains the device name
 if (-Not (Test-Path $device_register)) {
