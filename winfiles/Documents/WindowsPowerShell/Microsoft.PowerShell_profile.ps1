@@ -10,55 +10,47 @@ function als {
     Write-Host "General:" -ForegroundColor Green
     Write-Output @"
     als : list custom alias and functions
-    bash_ref : reload PowerShell profile
-    bash_pull : open PowerShell profile in VS Code
-    ppath -v : returns the path to the given python version <v>
+    welcome : run fastfetch (if installed)
     hide_prompt : hide path in prompt
     show_prompt : show path in prompt
-    get_lnk_path -f : return the path a shortcut (.lnk) file <f> points to
-    touch : create a new file or update its timestamp
-    sizeof -path : returns the size of the file or directory
+    touch -file : create a new file <file> or update its timestamp
+    mv : move one or more sources to a destination (mv <src1> [src2] ... <dest>)
+    rm [-r] [-f] [-rf] : linux-style remove
+    exp -path : open <path> in Explorer (opens the parent folder if <path> is a file)
+    np : alias for notepad
+    get_lnk_path -shortcutFile : return the path a shortcut (.lnk) file points to
+    sizeof -path [-mb] : returns the size of the file or directory in GB (or MB with -mb)
+    e : zoxide jump (cd replacement)
+"@
+
+    Write-Host "Path:" -ForegroundColor Cyan
+    Write-Output @"
+    Add-ToPath -Dir [-Scope User|Machine] : add <Dir> to PATH (persistent and current session)
 "@
 
     Write-Host "Git:" -ForegroundColor Yellow
     Write-Output @"
-    pullall : pull from all git remotes
-    pushall : push to all git remotes
+    bash : open Git Bash as an interactive login shell
+    pullall : pull master from all git remotes
+    pushall : push master to all git remotes
 "@
 
     Write-Host "Python:" -ForegroundColor Blue
     Write-Output @"
-    mkenv -v : creates a virtual environment with the given python version <v> in $envdir
+    ppath -v : returns the path to the given pyenv python version <v>
+    mkenv -n [-v] : creates a virtual environment <n> in $envdir, with python version <v> (defaults to current)
     actenv -n : activate the specified virtual environment with name <n>. it must be in $envdir to work
     inenv : check if currently in a virtual environment
-    condarev : alias for 'conda init --reverse'
 "@
 
-    Write-Host "Java:" -ForegroundColor DarkYellow
+    Write-Host "Vim:" -ForegroundColor Magenta
     Write-Output @"
-    javar -c : run a Java class <c> from parent directory
-"@
-
-    Write-Host "Latex:" -ForegroundColor Cyan
-    Write-Output @"
-    getmeta : open meta.tex file in VS Code
-"@
-
-    Write-Host "Linux:" -ForegroundColor Red
-    Write-Output @"
-    ubu -p : open path <p> in VS Code connected to Ubuntu WSL
-"@
-
-    Write-Host "C/C++:" -ForegroundColor DarkCyan
-    Write-Output @"
-    Add '$mingw' to the PATH to use g++ and gcc
-"@
-
-    Write-Host "VMs:" -ForegroundColor Magenta
-    Write-Output @"
-    redhat_old : SSH into old Red Hat VM
+    vi : alias for vim
 "@
 }
+
+# otherwise have to call curl.exe
+Remove-Item Alias:curl -ErrorAction SilentlyContinue
 
 function touch { # linux touch
 param (
@@ -274,9 +266,43 @@ param(
     }
 }
 
+function welcome {
+    if(Get-Command fastfetch -ErrorAction SilentlyContinue) {
+        fastfetch
+    }
+}
 
 # ========================== general ==========================
 # =============================================================
+#
+#
+#
+# =============================================================
+# =========================== path ============================
+
+function Add-ToPath {
+param(
+        [Parameter(Mandatory)][string]$Dir,
+        [ValidateSet("User","Machine")][string]$Scope = "User"
+    )
+    $Dir = $Dir.TrimEnd('\')
+    $current = [string][Environment]::GetEnvironmentVariable("Path", $Scope)
+    $entries = $current -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') }
+
+    if ($entries -notcontains $Dir) {
+        $new = (($current.TrimEnd(';'), $Dir) | Where-Object { $_ }) -join ';'
+        [Environment]::SetEnvironmentVariable("Path", $new, $Scope)
+    }
+    if (($env:Path -split ';' | ForEach-Object { $_.TrimEnd('\') }) -notcontains $Dir) {
+        $env:Path += ";$Dir"
+    }
+}
+
+Add-ToPath "C:\Users\Admin\.local\bin"
+
+# =============================================================
+# =========================== path ============================
+#
 #
 #
 # =============================================================
@@ -471,3 +497,5 @@ Set-Alias vi vim
 #
 # //=========================================================//
 # //========================= SCRIPT ========================//
+hide_prompt
+welcome
