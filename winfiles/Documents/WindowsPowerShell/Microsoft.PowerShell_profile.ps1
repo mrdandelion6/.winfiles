@@ -49,6 +49,9 @@ function als {
 "@
 }
 
+# main windows shell
+function msys { & C:\msys64\msys2_shell.cmd -ucrt64 -defterm -no-start -here @args }
+
 # otherwise have to call curl.exe
 Remove-Item Alias:curl -ErrorAction SilentlyContinue
 

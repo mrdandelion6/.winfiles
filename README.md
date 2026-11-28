@@ -1,26 +1,37 @@
-# Setup
+# setup
 
-These are my dotfiles for Windows. Here's how to set up.
+these are my dotfiles for windows. here's how to set up. i use mostly `msys2` , sometimes `powershell`.
 
-## Prequisites
-You need `gsudo` for the scripts to work.
+## what lives where
 
-```bash
+i keep two repos:
+
+| repo | what | used by |
+|---|---|---|
+| `.winfiles` (this one) | windows only stuff: the powershell profile , `wezterm.lua` , the fastfetch config | windows |
+| [`.dotfiles`](https://github.com/mrdandelion6/.dotfiles) | shell stuff: `.bashrc` , `config.fish` , `.vimrc` , aliases , scripts , starship | arch and msys2 |
+
+both get linked into the same home (`C:\Users\Admin`) , so each file should only come from one of them. `.bashrc` and `.vimrc` come from `.dotfiles` , so if this repo still has them , add them to this repo's `ignore.txt` (see **ignoring files**) or delete them from here.
+
+## linking scripts
+
+### gsudo
+
+you need `gsudo` for the override and backup scripts to work.
+
+```powershell
 # install scoop
-Set-ExectutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-Invoke-RestMethond -Uri https://get.scoop.sh | Invoke-Expression
+set-executionpolicy -executionpolicy remotesigned -scope currentuser
+invoke-restmethod -uri https://get.scoop.sh | invoke-expression
 
 # install gsudo
 scoop install gsudo
-
-# clone repo
-cd ~
-git clone git@github.com:mrdandelion6/.winfiles.git
 ```
-You can install `gsudo` any way you like , I use scoop for simplicity.
+you can install `gsudo` any way you like , i use scoop for simplicity.
 
-## Run Scripts
-```bash
+### override files
+
+```powershell
 cd ~/.winfiles
 
 # optionally backup existing winfiles before overriding
@@ -29,15 +40,154 @@ cd ~/.winfiles
 # override existing files
 ./override_winfiles.ps1
 ```
-You will be prompted by `gsudo` to give admin access , press OK.
 
-## List of Scoop Packages
+you will be prompted by `gsudo` to give admin access , press ok.
 
-Here are some essential scoop packages I use.
+### ignoring files
+
+to skip a file , create `ignore.txt` in the root of this repo with one name per line. it matches file names anywhere in the path , so just the name works:
+
+```
+.bashrc
+.vimrc
+```
+
+run the override script from `~/.winfiles` , it looks for `ignore.txt` in the current folder.
+
+## powershell
+
+the profile is `winfiles/Documents/WindowsPowerShell/Microsoft.PowerShell_profile.ps1`. run `als` in powershell to list the custom functions.
+
+`msys` opens msys2 inside the current powershell window.
+
+## msys2
+
+if you prefer linux shells like bash , then you can use msys2 on windows. it isn't a vm , it's normal windows programs in `C:\msys64` that act like linux through a translation layer (`msys-2.0.dll`). `/c/Users/Admin` in msys2 is just `C:\Users\Admin` , same files.
+
+### installing msys2
+
+```powershell
+winget install --id MSYS2.MSYS2
+```
+
+or get the installer from [msys2.org](https://www.msys2.org) and keep the default folder `C:\msys64`.
+
+then open **MSYS2 UCRT64** from the start menu and update. it asks you to close the window after the first run , so reopen it and run it again.
+
 ```bash
+pacman -Syu
+```
+
+### share the windows home
+
+by default msys2 uses its own home in `C:\msys64\home`. to use `C:\Users\Admin` instead , so msys2 and windows programs (nvim , git , ssh , wezterm) see the same config , set this in `C:\msys64\etc\nsswitch.conf`:
+
+```
+db_home: windows
+```
+
+### real symlinks
+
+the `.dotfiles` link scripts need real symlinks , otherwise msys2 quietly makes copies.
+
+1. turn on developer mode: settings -> update & security -> for developers -> developer mode
+2. set these in powershell. they're saved for good (like the environment variables window) and only msys2 based programs read them:
+
+```powershell
+setx MSYS winsymlinks:nativestrict
+setx MSYS2_PATH_TYPE inherit
+```
+
+`MSYS` makes `ln -s` make real symlinks , or fail loudly instead of copying. `MSYS2_PATH_TYPE` adds the windows `PATH` to msys2 , so scoop tools work inside it.
+
+close every msys2 window after this , they only read it on start. then check:
+
+```bash
+echo $HOME $MSYS                         # /c/Users/Admin winsymlinks:nativestrict
+ln -s /etc/fstab /tmp/t && ls -l /tmp/t  # should show -> /etc/fstab
+```
+
+don't use `setx` for `PATH` , it cuts values off at 1024 characters. use `Add-ToPath` from the profile instead.
+
+### packages on msys2
+
+here are packages i install with pacman in msys2. these are packages that wouldn't run without a unix layer.
+
+```bash
+pacman -S fish tmux vim
+```
+
+everything else comes from scoop (see **scoop**). don't install the same tool with both , you end up with two versions.
+
+### dotfiles on msys2
+
+after the steps above , set up [`.dotfiles`](https://github.com/mrdandelion6/.dotfiles) from msys2:
+
+```bash
+cd ~
+git clone git@github.com:mrdandelion6/.dotfiles.git
+
+# keep wezterm and fastfetch from winfiles
+printf '.config/wezterm/wezterm.lua\n.config/fastfetch/config.jsonc\n' > ~/.dotfiles/ignore.txt
+
+~/.dotfiles/backup_dotfiles.sh
+~/.dotfiles/override_dotfiles.sh
+~/.dotfiles/link_scripts.sh
+```
+
+machine specific stuff goes in `~/.bash_local`. i start the ssh agent there:
+
+```bash
+eval $(ssh-agent -s)
+ssh-add ~/.ssh/id_ed25519
+```
+
+### opening msys2
+
+- **wezterm** opens msys2 by default , and falls back to powershell if `C:\msys64` doesn't exist. the launch menu still has powershell , cmd , ucrt64 and git bash.
+- **powershell**: run `msys` , or the full command:
+
+  ```powershell
+  C:\msys64\msys2_shell.cmd -ucrt64 -defterm -no-start -here
+  ```
+
+  `-defterm` uses the current window , `-no-start` doesn't open a new one , `-here` starts in the current folder.
+
+### admin in msys2
+
+there is no `sudo` in msys2 , windows has no root user to switch to. use `gsudo` instead , it works in msys2 too. quote commands that have pipes or variables so the elevated shell runs them:
+
+```bash
+gsudo "cat /etc/hosts | grep foo"
+```
+
+## scoop
+
+i install my main tools off scoop instead of pacman in msys2. these tools can also be used from msys2 , and neovim can find them (it can't see pacman's).
+
+here are some nice scoop packages i use.
+
+```powershell
+# admin
+scoop install gsudo
+
+# finding
+scoop install fd ripgrep fzf zoxide
+
+# viewing
+scoop install bat jq eza starship
+
 # general
-scoop install fastfetch gsudo curl 7zip unzip nodejs fzf
+scoop install 7zip unzip
+
+# python (mkvenv and friends)
+scoop install uv
+
+# fun
+scoop install fastfetch
 
 # nvim
-scoop install neovim ripgrep
+scoop install neovim
 ```
+
+scoop's tools are windows programs , so `fd` prints paths with `\`. add `--path-separator /` if that bothers you in msys2.

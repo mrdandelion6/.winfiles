@@ -98,7 +98,16 @@ config.launch_menu = {
         args = { home .. "/AppData/Local/Programs/Git/bin/bash.exe", "-i", "-l" },
     }
 }
-config.default_prog = { "powershell.exe" }
+
+local msys = "C:/msys64/msys2_shell.cmd"
+local f = io.open(msys, "r")
+if f then
+    f:close()
+    config.default_prog = { msys, "-ucrt64", "-no-start", "-defterm", "-here" }
+else
+    config.default_prog = { "powershell.exe" }
+end
+
 
 config.hide_tab_bar_if_only_one_tab = false
 config.freetype_load_flags = 'NO_HINTING'
