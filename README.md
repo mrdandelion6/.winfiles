@@ -11,7 +11,9 @@ i keep two repos:
 | `.winfiles` (this one) | windows only stuff: the powershell profile , `wezterm.lua` , the fastfetch config | windows |
 | [`.dotfiles`](https://github.com/mrdandelion6/.dotfiles) | shell stuff: `.bashrc` , `config.fish` , `.vimrc` , aliases , scripts , starship | arch and msys2 |
 
-both get linked into the same home (`C:\Users\Admin`) , so each file should only come from one of them. `.bashrc` and `.vimrc` come from `.dotfiles` , so if this repo still has them , add them to this repo's `ignore.txt` (see **ignoring files**) or delete them from here.
+both get linked into the same home (`C:\Users\Admin`) , so each file only comes from one of them. this repo has no `.bashrc` or `.vimrc` on purpose.
+
+if you're on windows without msys2 and still want my vim or bash config , clone `.dotfiles` to `~/.dotfiles` and run its `override_dotfiles.sh` from git bash (see **dotfiles on msys2** below). add anything you don't want to its `ignore.txt`.
 
 ## linking scripts
 
@@ -48,8 +50,7 @@ you will be prompted by `gsudo` to give admin access , press ok.
 to skip a file , create `ignore.txt` in the root of this repo with one name per line. it matches file names anywhere in the path , so just the name works:
 
 ```
-.bashrc
-.vimrc
+wezterm.lua
 ```
 
 run the override script from `~/.winfiles` , it looks for `ignore.txt` in the current folder.
@@ -135,12 +136,7 @@ printf '.config/wezterm/wezterm.lua\n.config/fastfetch/config.jsonc\n' > ~/.dotf
 ~/.dotfiles/link_scripts.sh
 ```
 
-machine specific stuff goes in `~/.bash_local`. i start the ssh agent there:
-
-```bash
-eval $(ssh-agent -s)
-ssh-add ~/.ssh/id_ed25519
-```
+machine specific stuff goes in `~/.bash_local` (see the `.dotfiles` readme).
 
 ### opening msys2
 
