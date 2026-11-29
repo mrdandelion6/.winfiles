@@ -61,6 +61,20 @@ the profile is `winfiles/Documents/WindowsPowerShell/Microsoft.PowerShell_profil
 
 `msys` opens msys2 inside the current powershell window.
 
+## environment variables
+
+where python venvs and uv's files live is set once with windows environment variables , so powershell , msys2 (bash , fish , the `.dotfiles` scripts) and anything else see the same values. on linux the same variables go in `~/.bash_vars` instead.
+
+```powershell
+setx envdir D:/path/to/envs
+setx uv_python_dir D:/path/to/envs/.python   # optional , where uv installs pythons
+setx uv_cache_dir D:/path/to/envs/.cache/uv  # optional , keep it on the same drive as envdir
+```
+
+- use forward slashes , then the same value works in powershell , nvim and msys2
+- `setx` only affects new terminals , so open a new one after
+- if `envdir` isn't set it defaults to `~/.envs` , both in the powershell profile and in `.bashrc`. same for the uv ones , which default to uv's own folders
+
 ## msys2
 
 if you prefer linux shells like bash , then you can use msys2 on windows. it isn't a vm , it's normal windows programs in `C:\msys64` that act like linux through a translation layer (`msys-2.0.dll`). `/c/Users/Admin` in msys2 is just `C:\Users\Admin` , same files.

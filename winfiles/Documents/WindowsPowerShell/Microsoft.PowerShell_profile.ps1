@@ -4,6 +4,23 @@
 #
 #
 # =============================================================
+# ======================== environment ========================
+
+# where python venvs live. set it once for every program with: setx envdir D:/your/envs
+# (see the readme). empty means ~/.envs , same default as .bashrc
+$envdir = if ($env:envdir) { $env:envdir } else { "$HOME\.envs" }
+
+# ~/.local/bin is on the windows PATH (claude code's installer adds it) and .dotfiles links
+# its bash scripts there. they have no extension , so powershell can't run them , and the
+# nvim one comes before the real nvim.exe on PATH. point nvim at the real one
+Set-Alias nvim nvim.exe
+
+# where uv installs pythons and keeps its cache , like .bashrc does. unset means uv's own
+# folders
+if ($env:uv_python_dir) { $env:UV_PYTHON_INSTALL_DIR = $env:uv_python_dir }
+if ($env:uv_cache_dir) { $env:UV_CACHE_DIR = $env:uv_cache_dir }
+
+# =============================================================
 # ========================== general ==========================
 
 function als {
