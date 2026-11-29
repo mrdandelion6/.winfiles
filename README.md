@@ -115,10 +115,25 @@ don't use `setx` for `PATH` , it cuts values off at 1024 characters. use `Add-To
 here are packages i install with pacman in msys2. these are packages that wouldn't run without a unix layer.
 
 ```bash
-pacman -S fish tmux vim
+pacman -S fish tmux
 ```
 
 everything else comes from scoop (see **scoop**). don't install the same tool with both , you end up with two versions.
+
+### tmux and neovim
+
+don't run neovim inside tmux on msys2 , it glitches badly (broken redraws , cursor in the wrong place , weird colors and keys). tmux is an msys2 (unix style) program , so its panes aren't real windows consoles. neovim is a native windows program , so msys2 has to fake a console for it through windows 10's built in console layer , which is old and can't keep up with a full screen app redrawing.
+
+each one is fine on its own. installing neovim from pacman doesn't help either , msys2's neovim packages (`mingw-w64-ucrt-x86_64-neovim`) are native windows builds too. so on windows the `tn` , `tnt` and `tntc` scripts from `.dotfiles` aren't usable.
+
+if you want sessions that keep running after you close the terminal (the main reason i use tmux) , wezterm's built in multiplexer can do it. it runs tabs and panes in a background wezterm server , so closing the window works like detaching:
+
+```lua
+config.unix_domains = { { name = "unix" } }
+config.default_gui_startup_args = { "connect", "unix" }
+```
+
+not set up yet.
 
 ### dotfiles on msys2
 
@@ -182,8 +197,8 @@ scoop install uv
 # fun
 scoop install fastfetch
 
-# nvim
-scoop install neovim
+# edit
+scoop install neovim vim
 ```
 
 scoop's tools are windows programs , so `fd` prints paths with `\`. add `--path-separator /` if that bothers you in msys2.
