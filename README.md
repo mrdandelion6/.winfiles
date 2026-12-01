@@ -6,10 +6,10 @@ these are my dotfiles for windows. here's how to set up. i use mostly `msys2` , 
 
 i keep two repos:
 
-| repo | what | used by |
-|---|---|---|
-| `.winfiles` (this one) | windows only stuff: the powershell profile , `wezterm.lua` , the fastfetch config | windows |
-| [`.dotfiles`](https://github.com/mrdandelion6/.dotfiles) | shell stuff: `.bashrc` , `config.fish` , `.vimrc` , aliases , scripts , starship | arch and msys2 |
+| repo                                                     | what                                                                              | used by        |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------- |
+| `.winfiles` (this one)                                   | windows only stuff: the powershell profile , `wezterm.lua` , the fastfetch config | windows        |
+| [`.dotfiles`](https://github.com/mrdandelion6/.dotfiles) | shell stuff: `.bashrc` , `config.fish` , `.vimrc` , aliases , scripts , starship  | arch and msys2 |
 
 both get linked into the same home (`C:\Users\Admin`) , so each file only comes from one of them. this repo has no `.bashrc` or `.vimrc` on purpose.
 
@@ -29,6 +29,7 @@ invoke-restmethod -uri https://get.scoop.sh | invoke-expression
 # install gsudo
 scoop install gsudo
 ```
+
 you can install `gsudo` any way you like , i use scoop for simplicity.
 
 ### override files
@@ -143,8 +144,8 @@ each one is fine on its own. installing neovim from pacman doesn't help either ,
 if you want sessions that keep running after you close the terminal (the main reason i use tmux) , wezterm's built in multiplexer can do it. it runs tabs and panes in a background wezterm server , so closing the window works like detaching:
 
 ```lua
-config.unix_domains = { { name = "unix" } }
-config.default_gui_startup_args = { "connect", "unix" }
+config.unix_domains = { { name = 'unix' } }
+config.default_gui_startup_args = { 'connect', 'unix' }
 ```
 
 not set up yet.
@@ -165,25 +166,35 @@ printf '.config/wezterm/wezterm.lua\n.config/fastfetch/config.jsonc\n' > ~/.dotf
 ~/.dotfiles/link_scripts.sh
 ```
 
-machine specific stuff goes in `~/.bash_local` (see the `.dotfiles` readme).
+`ignore.txt` tells the override and link scripts to skip those paths , so wezterm and fastfetch keep coming from this repo. machine specific stuff goes in `~/.bash_local` (see the `.dotfiles` readme).
+
+some things that are different on windows:
+
+- `.bashrc` sets `is_msys=true` on msys2 , and bash and fish then also load `.config/shell/aliases-msys` (windows only aliases , like `sudo` below).
+- python venvs made by windows python use `Scripts/` instead of `bin/`. the venv scripts handle both.
+- git on windows doesn't keep the executable bit. when adding a new script to `.dotfiles` , stage it with:
+
+    ```bash
+    git add --chmod=+x scripts/<name>
+    ```
 
 ### opening msys2
 
 - **wezterm** opens msys2 by default , and falls back to powershell if `C:\msys64` doesn't exist. the launch menu still has powershell , cmd , ucrt64 and git bash.
 - **powershell**: run `msys` , or the full command:
 
-  ```powershell
-  C:\msys64\msys2_shell.cmd -ucrt64 -defterm -no-start -here
-  ```
+    ```powershell
+    C:\msys64\msys2_shell.cmd -ucrt64 -defterm -no-start -here
+    ```
 
-  `-defterm` uses the current window , `-no-start` doesn't open a new one , `-here` starts in the current folder.
+    `-defterm` uses the current window , `-no-start` doesn't open a new one , `-here` starts in the current folder.
 
 ### admin in msys2
 
-there is no `sudo` in msys2 , windows has no root user to switch to. use `gsudo` instead , it works in msys2 too. quote commands that have pipes or variables so the elevated shell runs them:
+there is no `sudo` in msys2 , windows has no root user to switch to. use `gsudo` instead , it works in msys2 too. with `.dotfiles` set up , `sudo` is an alias for `gsudo` on msys2 , so either name works. quote commands that have pipes or variables so the elevated shell runs them:
 
 ```bash
-gsudo "cat /etc/hosts | grep foo"
+sudo "cat /etc/hosts | grep foo"
 ```
 
 ## scoop
