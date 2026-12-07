@@ -123,4 +123,10 @@ wezterm.on('window-resized', fullscreen_toggle)
 -- all in wmux.lua next to this file
 require('wmux').apply(config)
 
+-- ~/.config/wezterm/*.lua are links into ~/.winfiles , and wezterm doesn't notice the real
+-- files changing. watching them makes saving either one reload the config
+local winfiles = wezterm.home_dir .. '/.winfiles/winfiles/.config/wezterm/'
+wezterm.add_to_config_reload_watch_list(winfiles .. 'wezterm.lua')
+wezterm.add_to_config_reload_watch_list(winfiles .. 'wmux.lua')
+
 return config
