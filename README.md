@@ -168,7 +168,7 @@ attaching happens in the window you run it in , like tmux: the session takes ove
 
 `tn` , `tntc` and the rest from `.dotfiles` start a `wmux run` session on msys2 instead of tmux.
 
-in a session the tab bar moves to the bottom and shows `wmux <session>` on the left and `pane <n>/<count>` on the right , like tmux's status line. it stays in full screen (`alt+enter`) , outside sessions the tab bar still hides there.
+in a session the tab bar moves to the bottom and turns light pink (the same colour218 as my tmux.conf) , like tmux's status line: `[<session>]` on the left , the tabs as `<number>:<program>` with `*` on the current one (`0:nvim*`) , and `pane <n>/<count>` on the right. it stays in full screen (`alt+enter`) , outside sessions the tab bar still hides there. the program is the first word of the tab's title , which fish sets to the command , so the `nt` scripts set the title to `nvim` before starting it (otherwise it would say `ntc`).
 
 `wmux.lua` also has tmux's keys with `ctrl+b` as the prefix. they work in every wezterm window , not only in sessions:
 

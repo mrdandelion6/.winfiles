@@ -8,6 +8,13 @@ local act = wezterm.action
 
 local M = {}
 
+-- the session bar's colors , same as tmux.conf in .dotfiles (bg=colour218 , fg=colour0)
+local bar_bg = '#ffafd7'
+local bar_fg = '#000000'
+-- config.colors with the tab bar in those colors , set in apply. a window in a session
+-- uses it as an override
+local session_colors
+
 -- true if the pane belongs to a session (the mux server's domain)
 function M.in_session(pane)
   return pane:get_domain_name() == 'unix'
@@ -111,6 +118,7 @@ wezterm.on('update-status', function(window, pane)
   then
     overrides.tab_bar_at_bottom = in_session
     overrides.enable_tab_bar = show_bar
+    overrides.colors = in_session and session_colors or nil
     window:set_config_overrides(overrides)
     -- in full screen wezterm doesn't fit the terminal to the bar appearing or going ,
     -- so the bottom line ends up under it. a config reload makes it lay out again
@@ -144,17 +152,51 @@ wezterm.on('update-status', function(window, pane)
     end
   end
   window:set_left_status(wezterm.format {
-    { Background = { Color = '#5faf5f' } },
-    { Foreground = { Color = '#0d0e12' } },
-    { Text = ' wmux ' .. ws .. ' ' },
+    { Background = { Color = bar_bg } },
+    { Foreground = { Color = bar_fg } },
+    { Text = ' [' .. ws .. '] ' },
   })
   window:set_right_status(wezterm.format {
-    { Foreground = { Color = '#e8e9eb' } },
+    { Background = { Color = bar_bg } },
+    { Foreground = { Color = bar_fg } },
     { Text = ' pane ' .. index .. '/' .. count .. ' ' },
   })
 end)
 
+-- in a session tabs read like tmux's windows: number from 0 , the program running in it ,
+-- * on the current one (0:nvim*). other tabs keep wezterm's own titles
+wezterm.on('format-tab-title', function(tab)
+  local pane = tab.active_pane
+  if pane.domain_name ~= 'unix' then
+    return nil
+  end
+  -- the first word of the pane's title: fish sets it to the command (and the folder , left
+  -- out here). the process name would be better , but wezterm doesn't send it for panes
+  -- in a session
+  local program = pane.title:match '^%S+' or ''
+  return wezterm.format {
+    { Background = { Color = bar_bg } },
+    { Foreground = { Color = bar_fg } },
+    { Text = ' ' .. tab.tab_index .. ':' .. program .. (tab.is_active and '*' or ' ') .. ' ' },
+  }
+end)
+
 function M.apply(config)
+  -- a copy of config.colors (set before this) with the tab bar pink , so the override keeps
+  -- the cursor colors and the rest
+  session_colors = {}
+  for k, v in pairs(config.colors or {}) do
+    session_colors[k] = v
+  end
+  local tab_bar = {}
+  for k, v in pairs(session_colors.tab_bar or {}) do
+    tab_bar[k] = v
+  end
+  tab_bar.background = bar_bg
+  tab_bar.new_tab = { bg_color = bar_bg, fg_color = bar_fg }
+  tab_bar.new_tab_hover = { bg_color = bar_bg, fg_color = bar_fg }
+  session_colors.tab_bar = tab_bar
+
   config.unix_domains = {
     { name = 'unix' },
   }
