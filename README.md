@@ -248,7 +248,7 @@ scoop install fd ripgrep fzf zoxide
 scoop install bat jq eza starship
 
 # general
-scoop install 7zip unzip
+scoop install 7zip unzip gh
 
 # python (mkvenv and friends)
 scoop install uv
