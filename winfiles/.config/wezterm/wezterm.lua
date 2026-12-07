@@ -99,13 +99,13 @@ config.hide_tab_bar_if_only_one_tab = false
 config.freetype_load_flags = 'NO_HINTING'
 config.max_fps = 144
 
--- hide tab bar in full screen
+-- hide tab bar in full screen , except in a wmux session (its status bar stays)
 function fullscreen_toggle(window, pane)
     local overrides = window:get_config_overrides() or {}
     local is_fullscreen = window:get_dimensions().is_full_screen
 
     if is_fullscreen then
-        overrides.enable_tab_bar = false
+        overrides.enable_tab_bar = require('wmux').in_session(pane)
         wezterm.sleep_ms(10)
 	overrides.window_decorations = 'NONE'
         wezterm.log_info("Setting to fullscreen mode")
@@ -118,5 +118,9 @@ function fullscreen_toggle(window, pane)
 end
 
 wezterm.on('window-resized', fullscreen_toggle)
+
+-- tmux style sessions (wmux): the background mux server , ctrl+b keys and the session bar.
+-- all in wmux.lua next to this file
+require('wmux').apply(config)
 
 return config

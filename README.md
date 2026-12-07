@@ -130,25 +130,59 @@ don't use `setx` for `PATH` , it cuts values off at 1024 characters. use `Add-To
 here are packages i install with pacman in msys2. these are packages that wouldn't run without a unix layer.
 
 ```bash
-pacman -S fish tmux
+pacman -S fish
 ```
 
 everything else comes from scoop (see **scoop**). don't install the same tool with both , you end up with two versions.
 
-### tmux and neovim
+### no tmux on windows
 
-don't run neovim inside tmux on msys2 , it glitches badly (broken redraws , cursor in the wrong place , weird colors and keys). tmux is an msys2 (unix style) program , so its panes aren't real windows consoles. neovim is a native windows program , so msys2 has to fake a console for it through windows 10's built in console layer , which is old and can't keep up with a full screen app redrawing.
+i don't use tmux on windows. it's buggy with real windows programs running inside it , like neovim: broken redraws , cursor in the wrong place , weird colors and keys. tmux is an msys2 (unix style) program , so its panes aren't real windows consoles. neovim is a native windows program , so msys2 has to fake a console for it through windows 10's built in console layer , which is old and can't keep up with a full screen app redrawing.
 
-each one is fine on its own. installing neovim from pacman doesn't help either , msys2's neovim packages (`mingw-w64-ucrt-x86_64-neovim`) are native windows builds too. so on windows the `tn` , `tnt` and `tntc` scripts from `.dotfiles` aren't usable.
+installing neovim from pacman doesn't help either , msys2's neovim packages (`mingw-w64-ucrt-x86_64-neovim`) are native windows builds too. so tmux isn't installed , and i use wezterm's multiplexer instead through the `wmux` command (below). on msys2 `tmux` is an alias for `wmux` anyway , so the usual commands still work.
 
-if you want sessions that keep running after you close the terminal (the main reason i use tmux) , wezterm's built in multiplexer can do it. it runs tabs and panes in a background wezterm server , so closing the window works like detaching:
+### wezterm sessions (instead of tmux)
 
-```lua
-config.unix_domains = { { name = 'unix' } }
-config.default_gui_startup_args = { 'connect', 'unix' }
-```
+wezterm has its own multiplexer that does what i use tmux for , sessions that keep running after the terminal closes. it runs tabs and panes in a background `wezterm-mux-server` (no window) , and a wezterm window attaches to it like a tmux client. the programs inside are normal windows programs , so neovim works fine in it. the wezterm side lives in `wmux.lua` , which `wezterm.lua` loads with `require('wmux').apply(config)`.
 
-not set up yet.
+the `wmux` script from `.dotfiles` gives it tmux's commands , and `aliases-msys` makes `tmux` an alias for it on msys2 (arch keeps real tmux):
+
+| command                    | does                                                                      |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `tmux` / `tmux new`        | new session named with the next number (0 , 1 , ...) , in this folder     |
+| `tmux new -s foo`          | new session `foo` , error if it exists                                    |
+| `tmux a`                   | attach to the last session used , or the newest if it's gone              |
+| `tmux a -t foo`            | attach to `foo` , error if it doesn't exist                               |
+| `tmux switch -t foo`       | from inside a session , go to `foo` (or `ctrl+b s`)                       |
+| `tmux detach`              | back to the shell you attached from , the session keeps running           |
+| `tmux ls`                  | list sessions and how many windows (wezterm tabs) each has                |
+| `tmux kill-session -t foo` | close every pane in `foo` , without `-t` the current or last session      |
+| `tmux kill-server`         | stop the server and everything running in it                              |
+| `wmux run <command>`       | new numbered session that runs the command                                |
+
+these follow tmux's rules: starting or attaching from inside a session is an error (switch instead) , and unnamed sessions count up like tmux's session ids , starting again at 0 once there are none left.
+
+anything else prints an error. there's only ever one server , sessions are wezterm workspaces inside it , so nothing piles up. it doesn't survive a reboot or logging out , same as tmux.
+
+attaching happens in the window you run it in , like tmux: the session takes over the window , and the shell you typed it in waits hidden behind it. detaching (`ctrl+b d` or `tmux detach`) or exiting the session's last shell brings that shell back. from inside a session use `tmux switch -t` instead. normal windows are in a workspace called `local` , so a session called `default` never mixes into them. a shell can't tell wezterm to attach by itself , so `wmux` prints an escape code that sets a user var on the pane , and the `user-var-changed` handler in `wmux.lua` does the attaching. inside neovim's terminal neovim keeps escape codes to itself , so there `wmux` opens a helper tab in the same wezterm window that prints it and closes , and detaching comes back to neovim. only from a terminal that isn't wezterm does the session open in a new wezterm window instead , started through `wmic` so it isn't tied to the terminal it came from (a window started from a shell closes when that shell's pane is closed).
+
+`tn` , `tntc` and the rest from `.dotfiles` start a `wmux run` session on msys2 instead of tmux.
+
+in a session the tab bar moves to the bottom and shows `wmux <session>` on the left and `pane <n>/<count>` on the right , like tmux's status line. it stays in full screen (`alt+enter`) , outside sessions the tab bar still hides there.
+
+`wmux.lua` also has tmux's keys with `ctrl+b` as the prefix. they work in every wezterm window , not only in sessions:
+
+| keys            | does                                     |
+| --------------- | ---------------------------------------- |
+| `ctrl+b %`      | split , new pane on the right            |
+| `ctrl+b "`      | split , new pane below                   |
+| `ctrl+b arrow`  | move to the pane in that direction       |
+| `ctrl+b x`      | close the pane (asks first)              |
+| `ctrl+b d`      | detach , back to the shell you came from |
+| `ctrl+b s`      | pick a session from a fuzzy list         |
+| `ctrl+b ctrl+b` | send a real `ctrl+b` (page up in neovim) |
+
+the prefix waits 1 second for the next key.
 
 ### dotfiles on msys2
 
